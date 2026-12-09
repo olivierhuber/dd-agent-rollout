@@ -1,0 +1,7 @@
+---
+profile: production
+exclude_paths:
+  - ../.collections/
+  - group_vars/windows.yml.example
+skip_list:
+  - var-naming[no-role-prefix]

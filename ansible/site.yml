@@ -1,0 +1,37 @@
+---
+# Deploys the pinned Datadog Agent to every host of one environment.
+#
+# Rollout behaviour is controlled by extra vars set in the Makefile:
+#   rollout_serial               dev/test: ["100%"]  prod: [1, "25%", "100%"]
+#   rollout_max_fail_percentage  0 = stop the whole run at the first failure
+- name: Deploy the Datadog Agent
+  hosts: linux
+  gather_facts: true
+  serial: "{{ rollout_serial | default(['100%']) }}"
+  max_fail_percentage: "{{ rollout_max_fail_percentage | default(0) }}"
+  vars_files:
+    - ../config/agent.yml
+
+  roles:
+    - role: datadog.dd.agent
+
+  post_tasks:
+    - name: Wait until the Agent reports healthy
+      ansible.builtin.command: datadog-agent health
+      register: agent_health
+      retries: 12
+      delay: 5
+      until: agent_health.rc == 0
+      changed_when: false
+
+    - name: Read the installed Agent version
+      ansible.builtin.command: datadog-agent version
+      register: agent_version_out
+      changed_when: false
+
+    - name: Check the installed version matches config/agent.yml
+      ansible.builtin.assert:
+        that:
+          - rollout_agent_version in agent_version_out.stdout
+        fail_msg: "Expected {{ rollout_agent_version }}, got: {{ agent_version_out.stdout }}"
+        success_msg: "{{ inventory_hostname }} runs Agent {{ rollout_agent_version }}"

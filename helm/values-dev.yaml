@@ -1,0 +1,3 @@
+# dev-only overrides. Keep this file small: environments differ by variables only.
+datadog:
+  clusterName: dd-dev

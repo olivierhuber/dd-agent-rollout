@@ -1,0 +1,24 @@
+# Values shared by every environment for the datadog/datadog Helm chart.
+# Version and tags are NOT set here: scripts/render_k8s_values.py generates them
+# from config/agent.yml so VMs and Kubernetes always get the same version.
+
+# Pin the registry so that images preloaded into kind are used as-is.
+registry: gcr.io/datadoghq
+
+datadog:
+  apiKeyExistingSecret: datadog-secret
+  # kind uses self-signed kubelet certificates.
+  kubelet:
+    tlsVerify: false
+  logs:
+    enabled: false
+  processAgent:
+    processCollection: false
+
+clusterAgent:
+  enabled: true
+  replicas: 1
+
+agents:
+  image:
+    pullPolicy: IfNotPresent

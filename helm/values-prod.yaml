@@ -1,0 +1,14 @@
+# prod-only overrides. Keep this file small: environments differ by variables only.
+datadog:
+  clusterName: dd-prod
+
+# Production keeps a little more headroom for the node Agent.
+agents:
+  containers:
+    agent:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 512Mi

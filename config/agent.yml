@@ -1,0 +1,14 @@
+---
+# Single source of truth for the Datadog Agent rollout.
+# Names start with "rollout_" on purpose: the Datadog role sets its own
+# internal fact called "agent_version".
+# Both the Ansible role (VMs) and the Helm chart (Kubernetes) read this file.
+#
+# DEMO CHANGE (beat 1): bump rollout_agent_version to the target version and add the
+# "owner:northwind-platform" tag to rollout_extra_tags, then open a pull request.
+
+# Pinned Agent version deployed on every stack.
+rollout_agent_version: "7.85.1"
+
+# Extra host tags added on top of env/team/managed_by.
+rollout_extra_tags: []

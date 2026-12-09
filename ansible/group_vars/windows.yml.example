@@ -1,0 +1,10 @@
+---
+# Windows path, shown in the talk but not run in the lab.
+# Rename to windows.yml and add a [windows] group to an inventory to use it.
+# The same datadog.dd.agent role installs the MSI over WinRM.
+ansible_connection: winrm
+ansible_port: 5986
+ansible_winrm_transport: ntlm
+ansible_winrm_server_cert_validation: validate
+ansible_user: "{{ lookup('ansible.builtin.env', 'WIN_DEPLOY_USER') }}"
+ansible_password: "{{ lookup('ansible.builtin.env', 'WIN_DEPLOY_PASSWORD') }}"

@@ -1,0 +1,139 @@
+---
+# Datadog Agent rollout: quality gate -> dev -> test -> prod.
+#
+# Security model (public repository + self-hosted runner on your Mac):
+# - Pull requests, including from forks, only run the "quality-gate" job, on a
+#   GitHub-hosted runner. Nothing from a pull request ever runs on your Mac.
+# - Deploy jobs run only on a push to main or a manual run, on the self-hosted
+#   runner, and use secrets that fork pull requests cannot read.
+# - test and production are GitHub Environments with a required reviewer: the
+#   pipeline pauses until someone clicks "Approve and deploy".
+name: agent-rollout
+
+"on":
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - config/**
+      - ansible/**
+      - helm/**
+      - scripts/**
+      - .github/workflows/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-rollout
+  cancel-in-progress: false
+
+env:
+  DD_SITE: ${{ vars.DD_SITE || 'datadoghq.eu' }}
+
+jobs:
+  quality-gate:
+    name: Quality gate (lint, render, validate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python tools and the Datadog Ansible collection
+        run: |
+          pip install -r requirements.txt
+          ansible-galaxy collection install -r ansible/requirements.yml -p .collections
+
+      - name: YAML lint
+        run: yamllint -s .
+
+      - name: Ansible lint
+        working-directory: ansible
+        env:
+          ANSIBLE_COLLECTIONS_PATH: ${{ github.workspace }}/.collections
+        run: ansible-lint site.yml
+
+      - uses: azure/setup-helm@v4
+
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz \
+            | tar xz -C /usr/local/bin kubeconform
+
+      - name: Render and validate Kubernetes manifests (dev, test, prod)
+        run: |
+          helm repo add datadog https://helm.datadoghq.com
+          mkdir -p .build
+          for e in dev test prod; do
+            python scripts/render_k8s_values.py "$e" > ".build/values-$e.generated.yaml"
+            helm template datadog datadog/datadog -n datadog \
+              -f helm/values-common.yaml -f "helm/values-$e.yaml" -f ".build/values-$e.generated.yaml" \
+              | kubeconform -strict -ignore-missing-schemas -summary
+          done
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform validate
+        run: |
+          terraform -chdir=terraform/datadog init -backend=false -input=false
+          terraform -chdir=terraform/datadog validate
+
+      - name: Python syntax
+        run: python -m py_compile scripts/*.py
+
+  dev:
+    name: Deploy + verify dev
+    needs: quality-gate
+    if: github.event_name != 'pull_request'
+    runs-on: [self-hosted, macOS, ARM64, dd-demo]
+    environment: dev
+    env:
+      DD_API_KEY: ${{ secrets.DD_API_KEY }}
+      DD_APP_KEY: ${{ secrets.DD_APP_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to dev VMs (Ansible)
+        run: make deploy-vms ENV=dev
+      - name: Deploy to dev Kubernetes (Helm)
+        run: make deploy-k8s ENV=dev
+      - name: Verification gate (Datadog API)
+        run: make verify ENV=dev
+
+  test:
+    name: Deploy + verify test
+    needs: dev
+    runs-on: [self-hosted, macOS, ARM64, dd-demo]
+    environment: test
+    env:
+      DD_API_KEY: ${{ secrets.DD_API_KEY }}
+      DD_APP_KEY: ${{ secrets.DD_APP_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to test VMs (Ansible)
+        run: make deploy-vms ENV=test
+      - name: Deploy to test Kubernetes (Helm)
+        run: make deploy-k8s ENV=test
+      - name: Verification gate (Datadog API)
+        run: make verify ENV=test
+
+  prod:
+    name: Deploy + verify prod (canary waves)
+    needs: test
+    runs-on: [self-hosted, macOS, ARM64, dd-demo]
+    environment: production
+    env:
+      DD_API_KEY: ${{ secrets.DD_API_KEY }}
+      DD_APP_KEY: ${{ secrets.DD_APP_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to prod VMs (Ansible, waves of 1 host then 25% then 100%)
+        run: make deploy-vms ENV=prod
+      - name: Deploy to prod Kubernetes (Helm)
+        run: make deploy-k8s ENV=prod
+      - name: Verification gate (Datadog API)
+        run: make verify ENV=prod

@@ -1,0 +1,24 @@
+---
+# Settings shared by every environment. Environment-specific values come from
+# the inventory (dd_env) and from config/agent.yml (version, extra tags).
+
+# Secrets come from the environment (GitHub Actions secrets or your shell),
+# never from the repository.
+datadog_api_key: "{{ lookup('ansible.builtin.env', 'DD_API_KEY') }}"
+datadog_site: "{{ lookup('ansible.builtin.env', 'DD_SITE') | default('datadoghq.eu', true) }}"
+
+# Pinned version from config/agent.yml. Downgrades are allowed so that a
+# "git revert" of config/agent.yml rolls hosts back through the same pipeline.
+datadog_agent_version: "{{ rollout_agent_version }}"
+datadog_agent_allow_downgrade: true
+
+# Content of /etc/datadog-agent/datadog.yaml (merged by the role).
+datadog_config:
+  hostname: "{{ inventory_hostname }}"
+  tags: "{{ ['env:' ~ dd_env, 'team:platform', 'managed_by:ansible'] + (rollout_extra_tags | default([])) }}"
+  logs_enabled: false
+  # Real customer setup would add the proxy here, for example:
+  # proxy:
+  #   https: "http://proxy.northwind.example:3128"
+
+datadog_checks: {}

@@ -1,0 +1,10 @@
+.venv/
+.collections/
+.build/
+terraform/datadog/.terraform/
+terraform/datadog/.terraform.lock.hcl
+terraform/datadog/terraform.tfstate*
+*.retry
+.env
+.DS_Store
+__pycache__/
