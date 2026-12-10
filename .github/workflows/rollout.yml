@@ -38,9 +38,9 @@ jobs:
     name: Quality gate (lint, render, validate)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -58,7 +58,7 @@ jobs:
           ANSIBLE_COLLECTIONS_PATH: ${{ github.workspace }}/.collections
         run: ansible-lint site.yml
 
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
 
       - name: Install kubeconform
         run: |
@@ -76,7 +76,7 @@ jobs:
               | kubeconform -strict -ignore-missing-schemas -summary
           done
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
 
       - name: Terraform validate
         run: |
@@ -96,7 +96,7 @@ jobs:
       DD_API_KEY: ${{ secrets.DD_API_KEY }}
       DD_APP_KEY: ${{ secrets.DD_APP_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Deploy to dev VMs (Ansible)
         run: make deploy-vms ENV=dev
       - name: Deploy to dev Kubernetes (Helm)
@@ -113,7 +113,7 @@ jobs:
       DD_API_KEY: ${{ secrets.DD_API_KEY }}
       DD_APP_KEY: ${{ secrets.DD_APP_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Deploy to test VMs (Ansible)
         run: make deploy-vms ENV=test
       - name: Deploy to test Kubernetes (Helm)
@@ -130,7 +130,7 @@ jobs:
       DD_API_KEY: ${{ secrets.DD_API_KEY }}
       DD_APP_KEY: ${{ secrets.DD_APP_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Deploy to prod VMs (Ansible, waves of 1 host then 25% then 100%)
         run: make deploy-vms ENV=prod
       - name: Deploy to prod Kubernetes (Helm)
