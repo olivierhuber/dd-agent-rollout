@@ -13,7 +13,10 @@ for env in dev test prod; do
     if [[ "$suffix" == "ubu" ]]; then
       ssh "root@${host}@orb" "apt-get update -qq && apt-get install -y -qq --download-only --allow-downgrades 'datadog-agent=1:${version}-1'"
     else
-      ssh "root@${host}@orb" "dnf install -y -q --downloadonly 'datadog-agent-${version}-1' || dnf install -y -q --downloadonly 'datadog-agent-1:${version}-1'"
+      # The datadog.dd Ansible role pins the repo with includepkgs to the installed
+      # version, hiding the target one. --disableexcludes lifts the pin for this
+      # download only; the role re-pins to the new version during the real upgrade.
+      ssh "root@${host}@orb" "dnf install -y -q --downloadonly --disableexcludes=datadog 'datadog-agent-${version}-1'"
     fi
   done
 done
