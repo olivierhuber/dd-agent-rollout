@@ -3,7 +3,7 @@
 expected Agent version.
 
 Usage:
-  verify_rollout.py --env dev --version 7.86.1 \
+  verify_rollout.py --env dev --version 7.85.2 \
       --inventory ansible/inventories/dev/hosts.ini --k8s-context kind-dd-dev
 
 Needs DD_API_KEY and DD_APP_KEY (and optionally DD_SITE) in the environment.

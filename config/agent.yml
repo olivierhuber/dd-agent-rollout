@@ -8,7 +8,7 @@
 # "owner:northwind-platform" tag to rollout_extra_tags, then open a pull request.
 
 # Pinned Agent version deployed on every stack.
-rollout_agent_version: "7.85.1"
+rollout_agent_version: "7.84.2"
 
 # Extra host tags added on top of env/team/managed_by.
 rollout_extra_tags: []

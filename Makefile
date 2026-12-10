@@ -14,8 +14,8 @@ DD_SITE ?= datadoghq.eu
 export DD_SITE
 
 # Demo versions: the lab starts on START, the live demo rolls out TARGET.
-DEMO_START_VERSION  ?= 7.85.1
-DEMO_TARGET_VERSION ?= 7.86.1
+DEMO_START_VERSION  ?= 7.84.2
+DEMO_TARGET_VERSION ?= 7.85.2
 # Host whose network is "blocked" during the prod failure demo.
 FAIL_HOST ?= dd-prod-rocky
 
